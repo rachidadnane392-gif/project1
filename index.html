@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}*{box-sizing:border-box}</style>
+</head>
+<body>
+<title>Labo 3D du génie génétique</title>
+<meta name="claude:search" content="Animation 3D interactive du génie génétique pour les cours de SVT. On tourne les scènes à 360°, on suit les étapes de la production d'insuline par des bactéries, puis on répond à un quiz. Texte entièrement en français.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* layout: bandeau d'étapes, scène 3D + fiche côte à côte, quiz dessous */
+:root{--bg:#07121f;--panel:#0e2033;--line:#1f3b57;--fg:#e8f4ff;--mute:#9ab6cc;--acc:#3df5b0;--gene:#ffb020;--bad:#ff6b81;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:17px/1.65 Inter,system-ui,sans-serif}
+.wrap{max-width:1600px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:'Space Grotesk',sans-serif;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,62px)}h2{font-size:26px}
+.sub{color:var(--mute);margin:4px 0 14px}
+button{font:600 14px Inter,system-ui,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#04261a;border-color:var(--acc)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:clamp(440px,78vh,860px);background:radial-gradient(circle at 50% 45%,#12324d,#061019 75%);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none;cursor:grab}
+.stage canvas{display:block}
+.lab{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;background:rgba(4,14,24,.82);border:1px solid var(--line);border-radius:6px;padding:1px 7px;white-space:nowrap;pointer-events:none}
+.status{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;font-weight:600;color:var(--acc);pointer-events:none;text-shadow:0 1px 4px #000}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.card ul{padding-left:18px;margin:10px 0}
+.stage:fullscreen{height:100%;border-radius:0}
+.big{margin-top:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:12px}
+.cards div{border-top:3px solid var(--acc);background:var(--bg);padding:12px 14px;border-radius:8px}
+.cards b{color:var(--gene)}
+.key{color:var(--gene);font-weight:600}
+#quiz{margin-top:18px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ok{background:var(--acc)!important;color:#04261a!important}
+.no{background:var(--bad)!important;color:#2b0008!important}
+</style>
+<div class="wrap">
+<h1>Labo 3D du génie génétique</h1>
+<p class="sub">Comment une bactérie fabrique l'insuline humaine. Glisse pour tourner à 360°, molette ou deux doigts pour zoomer.</p>
+<nav class="steps" id="steps" aria-label="Étapes"></nav>
+<div class="main">
+ <div>
+  <div class="stage" id="stage"><div id="labels"></div><div class="status" id="status"></div></div>
+  <div class="ctrl">
+   <button id="prev">◀ Précédent</button><button id="play">Pause</button><button id="replay">Rejouer</button><button id="next">Suivant ▶</button>
+   <button id="full">Plein écran</button>
+   <button id="spin" aria-pressed="true">Rotation 360°</button>
+   <label>Vitesse <input type="range" id="speed" min="0.25" max="2.5" step="0.25" value="1"></label>
+  </div>
+ </div>
+ <article class="card" id="info" aria-live="polite"></article>
+</div>
+<section class="card big"><h2>Lexique et outils</h2><div class="cards"><div><b>Enzyme de restriction</b><br>Coupe l'ADN au niveau d'une séquence précise, appelée site de restriction.</div><div><b>ADN ligase</b><br>Soude deux fragments d'ADN.</div><div><b>Transcriptase inverse</b><br>Fabrique un ADN complémentaire (ADNc) à partir d'un ARNm.</div><div><b>ADN polymérase (Taq)</b><br>Synthétise un nouveau brin d'ADN. La Taq résiste à la chaleur de la PCR.</div><div><b>Vecteur</b><br>Transporte le gène dans une cellule : plasmide ou virus inoffensif.</div><div><b>Plasmide</b><br>Petit ADN circulaire bactérien qui se réplique de façon autonome.</div><div><b>ADN recombiné</b><br>ADN formé de fragments d'origines différentes.</div><div><b>Clone</b><br>Ensemble de cellules identiques issues d'une seule cellule.</div><div><b>OGM</b><br>Organisme dont le génome a été modifié par génie génétique.</div></div></section>
+<section class="card big"><h2>Bilan : les grandes étapes</h2><div class="cards"><div><b>Obtenir le gène</b><br>ARNm, ADNc, amplification par PCR, contrôle par électrophorèse.</div><div><b>Construire le vecteur</b><br>Couper le gène et le plasmide avec la même enzyme, puis lier.</div><div><b>Transformer et sélectionner</b><br>Introduire le plasmide, garder les bonnes bactéries, les cloner.</div><div><b>Exprimer</b><br>Transcription, traduction, puis purification de la protéine.</div></div></section>
+<section class="card" id="quiz"><h2>Teste-toi</h2><div id="q"></div></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const S=[
+{n:"ADN",t:"L'ADN, support de l'information génétique",p:["Double hélice formée de deux brins de nucléotides.","Complémentarité des bases : <span class='key'>A–T</span> et <span class='key'>G–C</span>.","Un gène est un segment d'ADN qui code une protéine."]},
+{n:"1. Gène",t:"Isoler le gène d'intérêt",p:["On repère le gène de l'insuline dans une cellule humaine.","En pratique, on part de l'ARNm et la <span class='key'>transcriptase inverse</span> fabrique un ADNc sans introns, lisible par la bactérie."]},
+{n:"2. Coupure",t:"Couper avec une enzyme de restriction",p:["<span class='key'>EcoRI</span> reconnaît la séquence palindromique GAATTC.","Elle coupe entre G et A sur chaque brin.","Résultat : des <span class='key'>bouts collants</span> AATT."]},
+{n:"3. Plasmide",t:"Ouvrir le vecteur : le plasmide",p:["Le plasmide est un petit ADN circulaire bactérien.","On l'ouvre avec <span class='key'>la même enzyme</span> pour obtenir des bouts complémentaires.","Il porte un gène de résistance à un antibiotique."]},
+{n:"4. Ligation",t:"Coller avec l'ADN ligase",p:["Les bouts collants s'apparient.","La <span class='key'>ADN ligase</span> ressoude les deux brins.","On obtient un plasmide <span class='key'>recombiné</span>."]},
+{n:"5. Transformation",t:"Introduire le plasmide dans la bactérie",p:["La bactérie <i>E. coli</i> reçoit le plasmide recombiné.","Un <span class='key'>choc thermique</span> ou électrique rend sa membrane perméable.","La bactérie devient génétiquement modifiée."]},
+{n:"6. Clonage",t:"Sélectionner et cloner",p:["On ajoute l'<span class='key'>antibiotique</span> : seules les bactéries avec le plasmide survivent.","Elles se divisent et forment un clone : 1, 2, 4, 8, 16…","On vérifie ensuite que le plasmide contient bien le gène."]},
+{n:"7. Insuline",t:"Produire la protéine en fermenteur",p:["Les bactéries sont cultivées dans un <span class='key'>fermenteur</span>.","Elles expriment le gène : transcription puis traduction.","On récupère et purifie l'insuline. C'est possible car le <span class='key'>code génétique est universel</span>."]},
+{n:"8. OGM",t:"Autres applications : les plantes transgéniques",p:["La bactérie <span class='key'>Agrobacterium tumefaciens</span> transfère un gène à une plante.","Exemples : résistance aux insectes, tolérance à la sécheresse.","Ces OGM posent des questions de santé, d'environnement et d'éthique."]}];
+
+const stage=$('stage');
+let renderer,scene,cam,root,labels=[],upd=()=>{},cur=0,time=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,spin=playing,yaw=0,pitch=.15,dist=22;
+if(!playing){time=5;}
+try{
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(renderer.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(45,1,.1,200);
+ scene.add(new THREE.AmbientLight(0xffffff,.55));
+ const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(6,10,8);scene.add(d);
+ const d2=new THREE.PointLight(0x3df5b0,.6);d2.position.set(-9,-4,6);scene.add(d2);
+}catch(e){$('status').textContent="La 3D (WebGL) n'est pas disponible sur cet appareil. Les explications et le quiz restent accessibles.";}
+
+/* outils */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),clamp=x=>Math.max(0,Math.min(1,x)),ease=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)};
+const mat=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.4,metalness:.1,emissive:c,emissiveIntensity:.18,transparent:o!==undefined,opacity:o===undefined?1:o,depthWrite:o===undefined});
+const add=(p,m)=>{p.add(m);return m};
+const ball=(p,r,c,o)=>add(p,new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat(c,o)));
+const grp=p=>add(p,new THREE.Group());
+function rod(p,a,b,r,c){const d=b.clone().sub(a),m=add(p,new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),mat(c)));m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m}
+function label(obj,text){const e=document.createElement('div');e.className='lab';e.textContent=text;$('labels').appendChild(e);const l={obj,e,on:true};labels.push(l);return l}
+const BC={A:0xff6b81,T:0xffd23f,G:0x4ea8ff,C:0x3df5b0},COMP={A:'T',T:'A',G:'C',C:'G'};
+function pair(p,x,base){const g=grp(p);rod(g,V(x,1.3,0),V(x,.03,0),.17,BC[base]);rod(g,V(x,-.03,0),V(x,-1.3,0),.17,BC[COMP[base]]);return g}
+function bacterium(p,len,r,c,o){const g=grp(p);const cy=add(g,new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,28,1,true),mat(c,o)));cy.rotation.z=Math.PI/2;for(const s of[-1,1]){const h=add(g,new THREE.Mesh(new THREE.SphereGeometry(r,28,14,0,Math.PI*2,0,Math.PI/2),mat(c,o)));h.rotation.z=-s*Math.PI/2;h.position.x=s*len/2}return g}
+function arc(p,R,a0,a1,c,tube){const g=grp(p);for(const k of[-.18,.18]){const m=add(g,new THREE.Mesh(new THREE.TorusGeometry(R+k,tube||.11,10,90,a1-a0),mat(c)));m.rotation.z=a0}for(let a=a0+.08;a<a1;a+=.17){rod(g,V(Math.cos(a)*(R-.18),Math.sin(a)*(R-.18),0),V(Math.cos(a)*(R+.18),Math.sin(a)*(R+.18),0),.05,c)}return g}
+function blob(p,c){const g=grp(p);[[0,0,0,1],[.7,.3,.2,.7],[-.6,.4,-.1,.65],[.1,-.5,.4,.6]].forEach(a=>ball(g,a[3],c,.85).position.set(a[0],a[1],a[2]));return g}
+function helix(p,n,gene){const g=grp(p),seq="ATGCGTACGGATCCATGACGTTAGC",parts=[];const P=(i,s)=>{const a=i*.55+s*Math.PI;return V((i-n/2)*.55,Math.cos(a)*1.8,Math.sin(a)*1.8)};
+ for(let i=0;i<n;i++){const q=grp(g),b=seq[i%seq.length],a=P(i,0),c=P(i,1),m=a.clone().add(c).multiplyScalar(.5),hi=gene&&i>=gene[0]&&i<=gene[1];
+  rod(q,a,m,.11,BC[b]);rod(q,m,c,.11,BC[COMP[b]]);[[a,0],[c,1]].forEach(([v,s])=>{const col=hi?0xffb020:(s?0x7d8cff:0xb8d8f0);ball(q,.24,col).position.copy(v);if(i<n-1)rod(q,v,P(i+1,s),.12,col)});parts.push(q)}
+ return{g,parts}}
+
+/* les scènes : chacune renvoie une fonction (temps) -> texte d'état */
+const builds=[
+r=>{const h=helix(r,26);label(h.parts[6],'Brin d\'ADN');label(h.parts[18],'Paire de bases');
+ return t=>{h.parts.forEach((q,i)=>{const k=ease(t,i*.12,i*.12+.6);q.scale.setScalar(.01+.99*k)});h.g.rotation.x=t*.6;return t<3.5?"La double hélice se construit…":"A (rouge) · T (jaune) · G (bleu) · C (vert)"}},
+r=>{const cell=grp(r);ball(cell,5,0x4ea8ff,.13);const nuc=ball(cell,2.3,0x9b7bff,.28);
+ const chrom=grp(cell);for(let i=0;i<60;i++){const a=i*.45;ball(chrom,.18,(i>27&&i<34)?0xffb020:0xb8d8f0).position.set(Math.sin(a)*1.2,(i-30)*.055,Math.cos(a*1.3)*1.2)}
+ const h=helix(r,12,[0,11]);label(cell,'Cellule humaine').off=V(0,5.2,0);const lg=label(h.g,"Gène de l'insuline");
+ return t=>{const k=ease(t,2,6);h.g.position.set(8*k,0,2*k);h.g.scale.setScalar(.05+.75*k);h.g.visible=lg.on=t>2;h.g.rotation.x=t;cell.position.x=-3*k;chrom.rotation.y=t*.5;nuc.scale.setScalar(1+.03*Math.sin(t*3));return t<2?"Le gène (orange) est dans le noyau":"Le gène est isolé"}},
+r=>{const seq="CGTGAATTCAGC",L=grp(r),R=grp(r),x=i=>(i-5.5)*1.15,site=[];
+ [...seq].forEach((b,i)=>{[[b,1],[COMP[b],-1]].forEach(([base,s])=>{const left=s>0?i<=3:i<=7,g=grp(left?L:R);rod(g,V(x(i),1.3*s,0),V(x(i),.04*s,0),.18,BC[base]);ball(g,.27,0xb8d8f0).position.set(x(i),1.4*s,0);
+  if(i<11&&!(s>0?i==3:i==7))rod(g,V(x(i),1.4*s,0),V(x(i+1),1.4*s,0),.12,0xb8d8f0);const o=new THREE.Object3D();o.position.set(x(i),.65*s,.3);g.add(o);label(o,base)})});
+ const bridgeT=rod(r,V(x(3),1.4,0),V(x(4),1.4,0),.13,0xb8d8f0),bridgeB=rod(r,V(x(7),-1.4,0),V(x(8),-1.4,0),.13,0xb8d8f0);
+ const e=blob(r,0xc04cff),le=label(e,'EcoRI');
+ return t=>{const come=ease(t,.5,3),go=ease(t,4.5,6),sep=ease(t,4.8,7);e.position.set((x(5.5))*1,8-6*come+7*go,0);e.rotation.z=Math.sin(t*5)*.25;
+  bridgeT.visible=t<3.4;bridgeB.visible=t<4.1;L.position.x=-2.6*sep;R.position.x=2.6*sep;return t<3?"EcoRI cherche la séquence GAATTC":t<4.8?"Coupure des deux brins (G | AATTC)":"Bouts collants : AATT"}},
+r=>{const gap=1.1,a=arc(r,4,Math.PI/2+gap/2,Math.PI*2.5-gap/2,0x3df5b0),res=arc(r,4,3.6,4.5,0xff6b81,.16),piece=arc(r,4,Math.PI/2-gap/2,Math.PI/2+gap/2,0x3df5b0);
+ const e=blob(r,0xc04cff);label(e,'EcoRI');const o=new THREE.Object3D();o.position.set(-3.4,-3.6,0);r.add(o);label(o,'Résistance antibiotique');const c=new THREE.Object3D();r.add(c);label(c,'Plasmide');
+ return t=>{const come=ease(t,.5,3),out=ease(t,3.2,5);e.position.set(8*(1-come)+8*ease(t,4,6),4.4+3*(1-come),0);piece.position.y=4*out;piece.visible=t<5.5;return t<3.2?"L'enzyme se fixe sur le site de restriction":"Plasmide ouvert"}},
+r=>{const gap=1.1,a0=Math.PI/2+gap/2,a1=Math.PI*2.5-gap/2;arc(r,4,a0,a1,0x3df5b0);arc(r,4,3.6,4.5,0xff6b81,.16);const g=arc(r,4,Math.PI/2-gap/2,Math.PI/2+gap/2,0xffb020);
+ const o=new THREE.Object3D();o.position.set(0,4.4,0);g.add(o);label(o,'Gène inséré');const li=blob(r,0x00d5ff);label(li,'ADN ligase');li.scale.setScalar(.7);const sparks=[a0,Math.PI/2-gap/2].map(a=>{const s=ball(r,.45,0xffffff,.8);s.position.set(Math.cos(a)*4,Math.sin(a)*4,0);return{s,a}});
+ return t=>{const k=ease(t,.5,3.5);g.position.set(7*(1-k),5*(1-k),0);const m=ease(t,4,6.5),a=a0+(Math.PI/2-gap/2-a0)*m;li.visible=t>3.5;li.position.set(Math.cos(a)*5*1,Math.sin(a)*5,.4);sparks.forEach((q,i)=>{q.s.visible=t>(i?6.5:4)&&t<8;q.s.scale.setScalar(.6+.4*Math.sin(t*12))});return t<3.5?"Le gène rejoint le plasmide":t<7?"La ligase soude les brins":"Plasmide recombiné prêt"}},
+r=>{const b=bacterium(r,6,3,0x3df5b0,.18);const pts=[];for(let i=0;i<=80;i++){const a=i/80*Math.PI*2;pts.push(V(-1.8+Math.cos(a)*(1.5+.4*Math.sin(a*5)),Math.sin(a)*(1.3+.4*Math.cos(a*7)),Math.sin(a*3)*.8))}
+ add(b,new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),160,.1,8,true),mat(0x9b7bff)));
+ const p=grp(r);arc(p,1.1,0,Math.PI*2,0x3df5b0,.09);arc(p,1.1,1,2.1,0xffb020,.14);label(p,'Plasmide recombiné');label(b,'Bactérie E. coli').off=V(0,-3.6,0);
+ const heat=[];for(let i=0;i<30;i++)heat.push(ball(r,.12,0xff6b81));
+ return t=>{const k=ease(t,3,6.5);p.position.set(9-7*k,4-4*k,1-k);p.rotation.z=t;p.rotation.y=t*.7;heat.forEach((h,i)=>{const a=i*2.4,R=6.5-((t*2+i*.3)%2.5);h.visible=t>1&&t<6;h.position.set(Math.cos(a)*R*1.2,Math.sin(a)*R*.8,Math.sin(i)*2)});return t<3?"Choc thermique : la membrane devient perméable":t<6.5?"Le plasmide entre":"Bactérie transformée"}},
+r=>{const cells=[];for(let i=0;i<16;i++){const g=bacterium(r,1,.5,0x3df5b0,.55);ball(g,.2,0xffb020);cells.push(g)}
+ const dead=[];[[-6,3],[6,3],[-6,-3],[6,-3],[0,4.6]].forEach(q=>{const g=bacterium(r,1,.5,0x9aa7b5,.6);g.position.set(q[0],q[1],0);dead.push(g)});const ld=label(dead[4],'Sans plasmide');label(cells[0],'Avec plasmide');
+ const tgt=i=>V((i%4-1.5)*2.4,(Math.floor(i/4)-1.5)*1.6,(i%3-1)*.8);const pos=(i,g)=>{let j=i%(1<<g);return tgt(j)};
+ return t=>{const die=ease(t,1,3);dead.forEach(d=>{d.scale.setScalar(1-die);d.visible=die<1;d.rotation.z=die*3});ld.on=die<.8;
+  const x=Math.max(0,Math.min(4,(t-3)/1.3)),g=Math.floor(x),f=ease(x-g,0,1);cells.forEach((c,i)=>{const n=g>=4?16:1<<(g+1);c.visible=i<(g>=4?16:(f>0?n:1<<g));const par=g>=4?tgt(i):pos(i,g),ch=g>=4?tgt(i):pos(i,g+1);c.position.lerpVectors(x===0?V(0,0,0):par,ch,g>=4?1:f);c.rotation.z=Math.sin(t+i)*.2});
+  return t<3?"L'antibiotique élimine les bactéries sans plasmide":"Clonage : "+(1<<Math.min(g,4))+" bactérie(s)"}},
+r=>{add(r,new THREE.Mesh(new THREE.CylinderGeometry(4,4,9,40,1,true),mat(0xb8d8f0,.14)));for(const y of[4.5,-4.5]){const m=add(r,new THREE.Mesh(new THREE.TorusGeometry(4,.2,10,60),mat(0x7d8cff)));m.rotation.x=Math.PI/2;m.position.y=y}
+ const axis=rod(r,V(0,6,0),V(0,-3,0),.15,0x9aa7b5),blade=grp(r);rod(blade,V(-2,-3,0),V(2,-3,0),.25,0x9aa7b5);
+ const bs=[],ins=[];for(let i=0;i<22;i++){const g=bacterium(r,.7,.32,0x3df5b0,.75);bs.push(g)}for(let i=0;i<45;i++)ins.push(ball(r,.18,0xffb020));
+ const o=new THREE.Object3D();o.position.set(0,5.4,0);r.add(o);label(o,'Fermenteur');label(ins[0],'Insuline');label(bs[1],'Bactérie');
+ return t=>{blade.rotation.y=t*3;bs.forEach((b,i)=>{const a=t*.6+i*1.7,R=1+(i%5)*.55;b.position.set(Math.cos(a)*R,((i*.73)%7.4)-3.7+Math.sin(t+i)*.3,Math.sin(a)*R);b.rotation.y=-a});ins.forEach((s,i)=>{const a=i*2.3,R=.5+(i%7)*.45,y=((t*.9+i*.41)%8)-4;s.visible=t>1+i*.1;s.position.set(Math.cos(a)*R,y,Math.sin(a)*R)});return t<3?"Les bactéries se multiplient":"Elles fabriquent l'insuline (orange)"}},
+r=>{const soil=add(r,new THREE.Mesh(new THREE.CylinderGeometry(3,2.3,2,32),mat(0x8a5a3b)));soil.position.y=-4;const plant=grp(r);plant.position.y=-3;rod(plant,V(0,0,0),V(0,6,0),.25,0x46c46a);
+ const leaves=[1.5,2.8,4,5.2,6].map((y,i)=>{const g=grp(plant);g.position.y=y;g.rotation.y=i*2.4;const l=ball(g,1,0x46c46a);l.scale.set(1.5,.15,.7);l.position.x=1.5;g.rotation.z=.25;const d=ball(g,.2,0xffb020);d.position.set(1.7,.25,0);return{g,d}});
+ const ag=bacterium(r,1.2,.55,0xc04cff,.8);label(ag,'Agrobacterium');const gene=ball(r,.35,0xffb020);const lp=label(leaves[4].d,'Gène transféré');
+ return t=>{const k=ease(t,.5,3),m=ease(t,3,5),grow=ease(t,5,8);ag.position.set(8-7*k,-2,2-k);ag.rotation.z=Math.sin(t*4)*.2;gene.position.set(1-m,-2-.5*m,1-m);gene.visible=t>3&&t<5.3;plant.scale.setScalar(.35+.65*grow);leaves.forEach((l,i)=>{l.d.visible=t>5.3+i*.4;l.d.scale.setScalar(1+.3*Math.sin(t*4+i))});lp.on=t>7;return t<3?"La bactérie s'approche des cellules végétales":t<5?"Le gène passe dans la plante":"La plante transgénique grandit"}}
+];
+const fit=[13,13,11,9,9,10,11,11,10];
+
+
+/* scènes supplémentaires */
+const at=(r,x,y,z,t)=>{const o=new THREE.Object3D();o.position.set(x,y,z||0);r.add(o);return label(o,t)};
+function strand(p,n,y,c,dir){const g=grp(p),a=[];for(let i=0;i<n;i++){const q=grp(g),x=(i-(n-1)/2)*.8;ball(q,.25,c).position.set(x,y,0);rod(q,V(x,y,0),V(x,y+dir*.8,0),.13,BC['ACGT'[(i*3)%4]]);if(i<n-1)rod(q,V(x,y,0),V(x+.8,y,0),.1,c);a.push(q)}return{g,a}}
+function cdna(r){const m=strand(r,14,.85,0xff6b81,-1),d=strand(r,14,-.85,0xb8d8f0,1),d2=strand(r,14,.85,0xb8d8f0,-1),e=blob(r,0xc04cff);e.scale.setScalar(.8);
+ label(e,'Enzyme');const lm=at(r,-7,1.6,0,'ARNm'),ld=at(r,-7,-1.6,0,'ADNc');
+ return t=>{const k=clamp((t-1)/3.5),out=ease(t,5,6),k2=clamp((t-6)/2.5);d.a.forEach((q,i)=>q.visible=i<k*14);d2.a.forEach((q,i)=>q.visible=i<k2*14);m.g.position.y=6*out;m.g.visible=lm.on=out<1;ld.on=k>0;e.visible=(t>.5&&t<4.6)||(t>6&&t<8.6);e.position.set(-5.2+10.4*(t<5?k:k2),t<5?-2:0,.6);return t<4.6?"La transcriptase inverse copie l'ARNm en ADN":t<6?"L'ARNm est éliminé":"Le second brin donne un ADNc double brin"}}
+function pcr(r){const m=[];for(let i=0;i<8;i++){const g=grp(r),a=strand(g,8,.8,0x7d8cff,-1),b=strand(g,8,-.8,0x3df5b0,1);m.push({g,a,b})}
+ const tg=(i,n)=>V(n>4?(i%2-.5)*7.4:n>1&&n>2?(i%2-.5)*7.4:0,n===1?0:n===2?(i-.5)*-4:n===4?(.5-Math.floor(i/2))*4:(1.5-Math.floor(i/2))*2.7,0);
+ return t=>{const T=Math.min(t,11.9),c=Math.min(2,Math.floor(T/4)),u=T-c*4,n=1<<c,open=ease(u,.2,1.2),done=u>=3.6,move=ease(u,1,2.4);
+  m.forEach((q,i)=>{const par=i%n,child=i>=n;q.g.visible=i<n*2;if(!q.g.visible)return;q.g.position.lerpVectors(tg(par,n),tg(i,n*2),move);q.g.scale.setScalar(.8);
+   const fill=clamp((u-2.2)/1.4)*8;q.a.a.forEach((x,j)=>x.visible=!child||j<fill);q.b.a.forEach((x,j)=>x.visible=child||j<fill);
+   const sp=.5*open*(1-ease(u,3,3.6));q.a.g.position.y=sp;q.b.g.position.y=-sp});
+  return t>=12?"3 cycles : 8 copies (après n cycles : 2ⁿ copies)":"Cycle "+(c+1)+" : "+(u<1.2?"dénaturation (≈95 °C)":u<2.2?"hybridation des amorces (≈55 °C)":done?"copies terminées":"élongation (72 °C)")}}
+function gel(r){const b=add(r,new THREE.Mesh(new THREE.BoxGeometry(12,11,1),mat(0x4ea8ff,.14)));const lanes=[[-3.6,[1,2.5,4,6,8]],[0,[2.5,6]],[3.6,[4]]],bands=[];
+ lanes.forEach(([x,v],j)=>{const w=add(r,new THREE.Mesh(new THREE.BoxGeometry(2,.3,.8),mat(0x061019)));w.position.set(x,4.6,.4);v.forEach(size=>{const m=add(r,new THREE.Mesh(new THREE.BoxGeometry(2,.28,.5),mat(j?0xffb020:0x3df5b0)));bands.push({m,x,size})})});
+ at(r,-7,4.6,0,'Pôle − (puits)');at(r,-7,-4.6,0,'Pôle +');at(r,-3.6,6,0,'Marqueur');at(r,0,6,0,'Échantillon 1');at(r,3.6,6,0,'Échantillon 2');
+ return t=>{const k=ease(t,1,8);bands.forEach(q=>q.m.position.set(q.x,4.4-k*(9-q.size),.6));return t<1?"On dépose l'ADN dans les puits":t<8?"L'ADN (négatif) migre vers le pôle +":"Les petits fragments vont plus loin"}}
+function expr(r){const d1=strand(r,16,4.6,0x7d8cff,-1),d2=strand(r,16,3,0x3df5b0,1),m=strand(r,16,0,0xff6b81,-1),pol=blob(r,0xc04cff);pol.scale.setScalar(.8);
+ const rib=grp(r);ball(rib,1.3,0xffb020,.45).position.y=.4;ball(rib,.9,0xffb020,.45).position.y=-1;const aa=[];for(let i=0;i<14;i++)aa.push(ball(r,.33,[0x4ea8ff,0x3df5b0,0xffd23f,0xc04cff][i%4]));
+ label(pol,'ARN polymérase');const lr=label(rib,'Ribosome');at(r,-7.4,3.8,0,'ADN');const lm=at(r,-7.4,0,0,'ARNm');
+ return t=>{const k=clamp((t-.5)/4),k2=clamp((t-5)/5);pol.position.set(-6+12*k,3.8,.6);pol.visible=t<4.8;m.a.forEach((q,i)=>q.visible=i<k*16);lm.on=k>0;rib.visible=lr.on=t>4.8;rib.position.set(-6+12*k2,0,0);
+  aa.forEach((b,i)=>{const n=Math.floor(k2*14);b.visible=i<n;const j=n-1-i;b.position.set(rib.position.x-j*.45,-2.2-Math.min(j,6)*.3-Math.sin(j*1.1)*.5,0)});return t<4.8?"Transcription : l'ADN est copié en ARNm":t<10?"Traduction : le ribosome assemble les acides aminés":"La protéine est fabriquée"}}
+function therapy(r){const cell=grp(r);ball(cell,5,0x4ea8ff,.14);const nu=ball(cell,2,0x9b7bff,.3);const vir=grp(r);add(vir,new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),mat(0xc04cff,.6)));ball(vir,.35,0xffb020);
+ const gene=ball(r,.4,0xffb020),pr=[];for(let i=0;i<24;i++)pr.push(ball(r,.2,0x3df5b0));label(vir,'Virus vecteur inoffensif');const lg=label(gene,'Gène normal');at(r,0,-5.8,0,'Cellule du patient');
+ return t=>{const k=ease(t,.5,4),g=ease(t,4.2,6);vir.position.set(11-7*k,3-1.5*k,0);vir.rotation.y=t;vir.visible=t<5;gene.visible=lg.on=t>4.2;gene.position.set(4*(1-g)+.3,1.5*(1-g),0);
+  pr.forEach((p,i)=>{p.visible=t>6.5+i*.12;const a=i*2.4,R=2.4+((t*.6+i*.37)%2.2);p.position.set(Math.cos(a)*R,Math.sin(a)*R,Math.sin(i)*1.5)});return t<4.2?"Le virus apporte le gène normal":t<6.5?"Le gène rejoint le noyau":"La cellule fabrique la protéine manquante"}}
+const sc=(n,t,p)=>({n,t,p});
+function ins(i,list){S.splice(i,0,...list.map(a=>a[0]));builds.splice(i,0,...list.map(a=>a[1]));fit.splice(i,0,...list.map(a=>a[2]))}
+ins(S.length,[[sc("Thérapie génique","Soigner par les gènes",["On apporte une copie <span class='key'>normale</span> d'un gène à des cellules du patient.","Le vecteur est souvent un virus rendu inoffensif.","Technique réservée à certaines maladies, encore coûteuse."]),therapy,11]]);
+ins(7,[[sc("Expression","Du gène à la protéine",["<span class='key'>Transcription</span> : l'ARN polymérase copie le gène en ARNm.","<span class='key'>Traduction</span> : le ribosome lit l'ARNm, codon par codon.","Chaque codon de 3 nucléotides désigne un acide aminé."]),expr,11]]);
+ins(2,[[sc("ADNc","Obtenir l'ADN complémentaire",["On extrait l'<span class='key'>ARNm</span> d'une cellule du pancréas qui produit l'insuline.","La transcriptase inverse le copie en ADN.","L'ADNc ne contient pas d'introns."]),cdna,11],
+ [sc("PCR","Amplifier le gène par PCR",["Chaque cycle : <span class='key'>dénaturation</span>, hybridation des amorces, élongation.","Le nombre de copies double à chaque cycle.","On utilise la <span class='key'>Taq polymérase</span>."]),pcr,11],
+ [sc("Électrophorèse","Contrôler les fragments",["L'ADN, chargé négativement, migre vers le pôle positif.","Les <span class='key'>petits fragments</span> avancent plus loin.","On compare avec un marqueur de tailles connues."]),gel,11]]);
+
+function go(i){
+ cur=(i+S.length)%S.length;const s=S[cur];time=playing?0:13;
+ $('info').innerHTML=`<h2>${s.t}</h2><ul>${s.p.map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+ [...$('steps').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===cur));
+ if(!renderer)return;
+ if(root){scene.remove(root);root.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()})}
+ labels=[];$('labels').innerHTML='';root=grp(scene);upd=builds[cur](root);yaw=0;pitch=.15;resize();
+}
+function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();dist=fit[cur]*1.6*Math.max(1,1.15/cam.aspect)}
+
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i?i+'. ':'')+s.n.replace(/^\d+\. /,'');b.onclick=()=>go(i);$('steps').appendChild(b)});
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('play').textContent=playing?'Pause':'Lecture';
+$('play').onclick=()=>{playing=!playing;if(playing&&time>=13)time=0;$('play').textContent=playing?'Pause':'Lecture'};
+$('replay').onclick=()=>{time=0;playing=true;$('play').textContent='Pause'};
+$('spin').setAttribute('aria-pressed',spin);
+$('spin').onclick=()=>{spin=!spin;$('spin').setAttribute('aria-pressed',spin)};
+
+const pts=new Map();let pinch=0;
+stage.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===1){yaw+=dx*.01;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.01))}else{const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(8,Math.min(60,dist*pinch/d));pinch=d}});
+['pointerup','pointercancel'].forEach(n=>stage.addEventListener(n,e=>{pts.delete(e.pointerId);pinch=0}));
+stage.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(60,dist*(1+e.deltaY*.001)))},{passive:false});
+addEventListener('resize',resize);
+document.addEventListener('fullscreenchange',()=>setTimeout(resize,60));
+$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{})};
+stage.addEventListener('dblclick',()=>{if(document.fullscreenElement)document.exitFullscreen()});
+go(0);
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(playing)time+=dt*$('speed').value;
+ if(spin&&!pts.size)yaw+=dt*.3;
+ $('status').textContent=upd(time)||'';
+ cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,0,0);
+ renderer.render(scene,cam);
+ const w=stage.clientWidth,h=stage.clientHeight;
+ labels.forEach(l=>{const v=new THREE.Vector3();l.obj.getWorldPosition(v);if(l.off)v.add(l.off);v.project(cam);let vis=l.on&&v.z<1;for(let o=l.obj;o;o=o.parent)if(!o.visible)vis=false;l.e.hidden=!vis;l.e.style.left=(v.x+1)/2*w+'px';l.e.style.top=(1-v.y)/2*h+'px'});
+ requestAnimationFrame(loop)}
+if(renderer)requestAnimationFrame(loop);
+
+/* quiz */
+const Q=[
+["Quelle enzyme coupe l'ADN à une séquence précise ?",["ADN ligase","Enzyme de restriction","ADN polymérase"],1,"L'enzyme de restriction, par exemple EcoRI."],
+["Que fait l'ADN ligase ?",["Elle soude les fragments d'ADN","Elle coupe le plasmide","Elle traduit l'ARNm"],0,"Elle ressoude les deux brins."],
+["Qu'est-ce qu'un plasmide ?",["Une protéine","Un petit ADN circulaire","Un chromosome humain"],1,"Il sert de vecteur."],
+["Pourquoi utiliser la même enzyme pour le gène et le plasmide ?",["Pour aller plus vite","Pour détruire l'ADN","Pour obtenir des bouts complémentaires"],2,"Les bouts collants peuvent alors s'apparier."],
+["Pourquoi une bactérie peut-elle fabriquer une protéine humaine ?",["Le code génétique est universel","Elle possède un noyau","Elle a des chromosomes humains"],0,"Les mêmes codons donnent les mêmes acides aminés."],
+["À quoi sert l'antibiotique après la transformation ?",["À nourrir les bactéries","À sélectionner les bactéries portant le plasmide","À couper le gène"],1,"Seules les bactéries résistantes survivent."],
+["Que produit la transcriptase inverse à partir d'un ARNm ?",["Une protéine","Un ADN complémentaire","Un plasmide"],1,"On obtient l'ADNc."],
+["Combien de copies obtient-on à partir d'une molécule après 5 cycles de PCR ?",["10","25","32"],2,"2 puissance 5 = 32."],
+["En électrophorèse, quels fragments migrent le plus loin ?",["Les plus petits","Les plus grands","Tous à la même distance"],0,"Ils traversent le gel plus facilement."],
+["Quel est le rôle du ribosome ?",["Copier l'ADN","Traduire l'ARNm en protéine","Couper l'ADN"],1,"C'est le lieu de la traduction."],
+["Quel vecteur est souvent utilisé en thérapie génique ?",["Un virus rendu inoffensif","Une enzyme de restriction","Un ribosome"],0,"Il transporte le gène dans la cellule."],
+["Que signifie OGM ?",["Organisme à gène multiple","Organisme génétiquement modifié","Outil de génétique moléculaire"],1,"Son génome a été modifié."]];
+let qi=0,score=0;
+function quiz(){const box=$('q');if(qi===Q.length){box.innerHTML=`<p><b>Score : ${score} / ${Q.length}</b></p><button id="again">Recommencer</button>`;$('again').onclick=()=>{qi=score=0;quiz()};return}
+ const [q,o,a,why]=Q[qi];box.innerHTML=`<p>Question ${qi+1} / ${Q.length} : <b>${q}</b></p><div class="opts"></div><p class="fb" aria-live="polite"></p>`;
+ o.forEach((txt,j)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=()=>{const bs=box.querySelectorAll('.opts button');bs.forEach(x=>x.disabled=true);bs[a].classList.add('ok');if(j===a)score++;else b.classList.add('no');box.querySelector('.fb').textContent=(j===a?'Bravo. ':'Pas tout à fait. ')+why;const n=document.createElement('button');n.textContent='Continuer';n.onclick=()=>{qi++;quiz()};box.appendChild(n)};box.querySelector('.opts').appendChild(b)})}
+quiz();
+})();
+</script>
+
+</body>
+</html>
